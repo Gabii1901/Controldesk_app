@@ -184,6 +184,37 @@
       transform: none;
     }
 
+    .ia-fixar-linha {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .btn-ia-fixar {
+      background: #fff;
+      color: #5e4f34;
+      border: 2px solid #5e4f34;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-ia-fixar:hover {
+      background: #5e4f34;
+      color: #fff;
+    }
+
+    .btn-ia-fixar:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
     .ia-grafico-status {
       margin-top: 12px;
       font-size: 13px;
@@ -258,6 +289,12 @@
 
       <div class="ia-grafico-canvas-wrap" id="iaCanvasWrap">
         <canvas id="iaCanvas"></canvas>
+        <div class="ia-fixar-linha">
+          <button type="button" class="btn-ia-fixar" id="btnIaFixar" onclick="fixarGraficoIA()">
+            <i class="fa-solid fa-thumbtack"></i>
+            <span>Fixar no dashboard</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -965,6 +1002,8 @@
 
     let iaChart = null;
     let ultimoGraficoTitulo = '';
+    let ultimaEspecificacao = null;
+    let ultimaPergunta = '';
 
     function definirStatusIA(mensagem, classe) {
       const status = document.getElementById('iaStatus');
@@ -1001,6 +1040,11 @@
         }
 
         wrap.classList.add('ativo');
+        ultimaEspecificacao = dados.especificacao || null;
+        ultimaPergunta = pergunta;
+        const btnFixar = document.getElementById('btnIaFixar');
+        btnFixar.disabled = !ultimaEspecificacao;
+        btnFixar.querySelector('span').textContent = 'Fixar no dashboard';
         try {
           renderizarGraficoIA(dados);
           definirStatusIA('', '');
@@ -1067,6 +1111,33 @@
           }
         }
       });
+    }
+
+    async function fixarGraficoIA() {
+      if (!ultimaEspecificacao) return;
+      const botao = document.getElementById('btnIaFixar');
+      botao.disabled = true;
+
+      try {
+        const resposta = await fetch('/api/graficos/fixados', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ especificacao: ultimaEspecificacao, pergunta: ultimaPergunta })
+        });
+        const dados = await resposta.json().catch(() => ({}));
+
+        if (!resposta.ok) {
+          definirStatusIA(dados.erro || 'Não foi possível fixar o gráfico.', 'erro');
+          botao.disabled = false;
+          return;
+        }
+        botao.querySelector('span').textContent = 'Fixado no dashboard';
+        definirStatusIA('Gráfico fixado. Ele vai aparecer no dashboard sempre com os dados atualizados.', '');
+      } catch (erro) {
+        console.error(erro);
+        definirStatusIA('Erro de conexão ao fixar o gráfico.', 'erro');
+        botao.disabled = false;
+      }
     }
 
     document.getElementById('iaPergunta').addEventListener('keydown', function (e) {

@@ -104,3 +104,74 @@ def montar_dados_grafico(spec: dict) -> dict:
         "labels": labels,
         "valores": valores,
     }
+
+
+# ===== Gráficos fixados no dashboard =====
+# A IA converte períodos como "últimos 3 meses" em datas absolutas. Para um
+# gráfico fixado continuar acompanhando o tempo, ao fixar trocamos essas datas
+# por um período relativo ("periodo_relativo") e o resolvemos de novo a cada
+# abertura do dashboard. Períodos fechados no passado (ex.: "março de 2026")
+# continuam com as datas fixas.
+
+def _data(texto):
+    try:
+        return datetime.strptime(texto, "%Y-%m-%d").date() if texto else None
+    except ValueError:
+        return None
+
+
+def relativizar_periodo(spec: dict, hoje) -> dict:
+    filtros = dict(spec.get("filtros") or {})
+    inicio = _data(filtros.get("data_inicio"))
+    fim = _data(filtros.get("data_fim"))
+
+    # Só vira relativo se o período chega até hoje (ou não tem fim)
+    if inicio and (fim is None or fim >= hoje) and inicio <= hoje:
+        if inicio == hoje.replace(day=1):
+            periodo = {"tipo": "mes_atual"}
+        elif inicio == hoje.replace(month=1, day=1):
+            periodo = {"tipo": "ano_atual"}
+        else:
+            periodo = {"tipo": "ultimos_dias", "dias": (hoje - inicio).days}
+        filtros["data_inicio"] = None
+        filtros["data_fim"] = None
+        filtros["periodo_relativo"] = periodo
+
+    return {**spec, "filtros": filtros}
+
+
+def resolver_periodo(spec: dict, hoje) -> dict:
+    filtros = dict(spec.get("filtros") or {})
+    periodo = filtros.pop("periodo_relativo", None)
+    if periodo:
+        if periodo.get("tipo") == "mes_atual":
+            inicio = hoje.replace(day=1)
+        elif periodo.get("tipo") == "ano_atual":
+            inicio = hoje.replace(month=1, day=1)
+        else:
+            from datetime import timedelta
+            inicio = hoje - timedelta(days=int(periodo.get("dias") or 0))
+        filtros["data_inicio"] = inicio.isoformat()
+        filtros["data_fim"] = None
+    return {**spec, "filtros": filtros}
+
+
+def descrever_periodo(spec: dict) -> str:
+    """Texto curto para mostrar no card do dashboard."""
+    filtros = spec.get("filtros") or {}
+    periodo = filtros.get("periodo_relativo")
+    if periodo:
+        if periodo.get("tipo") == "mes_atual":
+            return "Mês atual"
+        if periodo.get("tipo") == "ano_atual":
+            return "Ano atual"
+        return f"Últimos {periodo.get('dias')} dias"
+    inicio, fim = _data(filtros.get("data_inicio")), _data(filtros.get("data_fim"))
+    fmt = lambda d: d.strftime("%d/%m/%Y")
+    if inicio and fim:
+        return f"{fmt(inicio)} a {fmt(fim)}"
+    if inicio:
+        return f"Desde {fmt(inicio)}"
+    if fim:
+        return f"Até {fmt(fim)}"
+    return "Todo o período"

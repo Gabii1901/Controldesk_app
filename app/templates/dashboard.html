@@ -6,58 +6,251 @@
   <title>ControlDesk - Dashboard</title>
 
   <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-
-  <!-- Font Awesome (CDN) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
 
-  <header class="top-bar">
-    <h1 class="title">CONTROLDESK</h1>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">CONTROLDESK</div>
 
-    <div class="logout-container">
-      <a href="{{ url_for('auth_bp.logout') }}" class="sair-btn" title="Sair">
-        <i class="fa-solid fa-right-from-bracket"></i>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard_bp.dashboard') }}" class="nav-item ativo">
+        <i class="fa-solid fa-chart-line"></i><span>Início</span>
       </a>
-    </div>
-  </header>
 
-  <div class="container">
-    <a href="{{ url_for('empresa_bp.listar_empresas') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-building"></i></span>
-      <span>Empresas</span>
+      <span class="nav-grupo">Despesas</span>
+      <a href="{{ url_for('despesa_bp.controle_despesas') }}" class="nav-item">
+        <i class="fa-solid fa-wallet"></i><span>Controle de Despesas</span>
+      </a>
+      <a href="{{ url_for('despesa_bp.ver_comprovantes') }}" class="nav-item">
+        <i class="fa-solid fa-receipt"></i><span>Ver Comprovantes</span>
+      </a>
+      <a href="{{ url_for('relatorio_bp.listar_relatorios') }}" class="nav-item">
+        <i class="fa-solid fa-file-lines"></i><span>Relatórios</span>
+      </a>
+
+      <span class="nav-grupo">Cadastros</span>
+      <a href="{{ url_for('empresa_bp.listar_empresas') }}" class="nav-item">
+        <i class="fa-solid fa-building"></i><span>Empresas</span>
+      </a>
+      <a href="{{ url_for('projeto_bp.listar_projetos') }}" class="nav-item">
+        <i class="fa-solid fa-diagram-project"></i><span>Projetos</span>
+      </a>
+      <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="nav-item">
+        <i class="fa-solid fa-users"></i><span>Colaboradores</span>
+      </a>
+      <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="nav-item">
+        <i class="fa-solid fa-user-gear"></i><span>Usuários</span>
+      </a>
+    </nav>
+
+    <a href="{{ url_for('auth_bp.logout') }}" class="nav-item nav-sair">
+      <i class="fa-solid fa-right-from-bracket"></i><span>Sair</span>
     </a>
+  </aside>
 
-    <a href="{{ url_for('projeto_bp.listar_projetos') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-diagram-project"></i></span>
-      <span>Projetos</span>
-    </a>
+  <div class="sidebar-fundo" id="sidebarFundo"></div>
 
-    <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-users"></i></span>
-      <span>Colaboradores</span>
-    </a>
+  <main class="conteudo">
+    <header class="conteudo-topo">
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div>
+        <h1>Visão geral</h1>
+        <p class="subtitulo">Gastos dos últimos 6 meses</p>
+      </div>
+    </header>
 
-    <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-user-gear"></i></span>
-      <span>Usuários</span>
-    </a>
+    <section class="indicadores">
+      <div class="card-ind">
+        <span class="ind-rotulo">Gasto em {{ indicadores.mes_atual }}</span>
+        <strong class="ind-valor" data-moeda="{{ indicadores.total_mes }}"></strong>
+      </div>
+      <div class="card-ind">
+        <span class="ind-rotulo">Despesas lançadas no mês</span>
+        <strong class="ind-valor">{{ indicadores.qtd_mes }}</strong>
+      </div>
+      <div class="card-ind">
+        <span class="ind-rotulo">Colaboradores ativos</span>
+        <strong class="ind-valor">{{ indicadores.colaboradores_ativos }}</strong>
+      </div>
+      <div class="card-ind">
+        <span class="ind-rotulo">Projetos em andamento</span>
+        <strong class="ind-valor">{{ indicadores.projetos_andamento }}</strong>
+      </div>
+    </section>
 
-    <a href="{{ url_for('relatorio_bp.listar_relatorios') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-file-lines"></i></span>
-      <span>Relatórios</span>
-    </a>
+    <section class="graficos">
+      <div class="card-graf largo">
+        <h2>Gastos por mês</h2>
+        <div class="graf-area"><canvas id="grafMensal"></canvas></div>
+      </div>
+      <div class="card-graf">
+        <h2>Gastos por empresa</h2>
+        <div class="graf-area"><canvas id="grafEmpresa"></canvas></div>
+      </div>
+      <div class="card-graf">
+        <h2>Projetos com mais gastos</h2>
+        <div class="graf-area"><canvas id="grafProjeto"></canvas></div>
+      </div>
+    </section>
 
-    <a href="{{ url_for('despesa_bp.controle_despesas') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-wallet"></i></span>
-      <span>Controle de Despesas</span>
-    </a>
+    <section class="fixados">
+      <div class="fixados-topo">
+        <h2><i class="fa-solid fa-thumbtack"></i> Meus gráficos</h2>
+        <a href="{{ url_for('relatorio_bp.listar_relatorios') }}" class="link-novo">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Criar gráfico com IA
+        </a>
+      </div>
 
-    <a href="{{ url_for('despesa_bp.ver_comprovantes') }}" class="menu-btn">
-      <span class="icon"><i class="fa-solid fa-receipt"></i></span>
-      <span>Ver Comprovantes</span>
-    </a>
-  </div>
+      {% if graficos_fixados %}
+      <div class="graficos">
+        {% for g in graficos_fixados %}
+        <div class="card-graf" id="fixado-{{ g.id }}">
+          <div class="card-graf-topo">
+            <div>
+              <h2>{{ g.titulo }}</h2>
+              <span class="card-graf-periodo">{{ g.periodo }}</span>
+            </div>
+            <button class="btn-desafixar" title="Remover do dashboard"
+                    onclick="desafixar({{ g.id }})">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="graf-area">
+            {% if g.dados %}
+            <canvas id="grafFixado{{ g.id }}"></canvas>
+            {% else %}
+            <p class="sem-dados">Não foi possível carregar este gráfico.</p>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="fixados-vazio">
+        Gere um gráfico com IA na tela de Relatórios e clique em <strong>Fixar no dashboard</strong>
+        para ele aparecer aqui, sempre com os dados atualizados.
+      </p>
+      {% endif %}
+    </section>
+  </main>
 
+  <script>
+    const moeda = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.querySelectorAll('[data-moeda]').forEach(el => el.textContent = moeda(el.dataset.moeda));
+
+    // Menu lateral no celular
+    const sidebar = document.getElementById('sidebar');
+    const fundo = document.getElementById('sidebarFundo');
+    const alternar = () => { sidebar.classList.toggle('aberta'); fundo.classList.toggle('aberta'); };
+    document.getElementById('menuToggle').addEventListener('click', alternar);
+    fundo.addEventListener('click', alternar);
+
+    const MARROM = '#5e4f34';
+    const PALETA = ['#5e4f34', '#2f8f6b', '#c99a3b', '#7a9e9f', '#a5664a', '#8a7bb0', '#4f7a3a', '#b8b0a0'];
+
+    Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
+    Chart.defaults.color = '#4a4232';
+    const tooltipMoeda = { callbacks: { label: c => ' ' + moeda(c.parsed.y ?? c.parsed.x ?? c.parsed) } };
+    const vazio = d => !d.valores.length || d.valores.every(v => v === 0);
+
+    function desenhar(id, dados, config) {
+      const canvas = document.getElementById(id);
+      if (vazio(dados)) {
+        canvas.parentElement.innerHTML = '<p class="sem-dados">Sem despesas no período.</p>';
+        return;
+      }
+      new Chart(canvas, config);
+    }
+
+    const mensal = {{ grafico_mensal | tojson }};
+    desenhar('grafMensal', mensal, {
+      type: 'bar',
+      data: { labels: mensal.labels, datasets: [{ data: mensal.valores, backgroundColor: MARROM, borderRadius: 6 }] },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipMoeda },
+        scales: { y: { beginAtZero: true, ticks: { callback: moeda } }, x: { grid: { display: false } } }
+      }
+    });
+
+    const empresa = {{ grafico_empresa | tojson }};
+    desenhar('grafEmpresa', empresa, {
+      type: 'doughnut',
+      data: { labels: empresa.labels, datasets: [{ data: empresa.valores, backgroundColor: PALETA, borderWidth: 2 }] },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12 } },
+          tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + moeda(c.parsed) } }
+        }
+      }
+    });
+
+    const projeto = {{ grafico_projeto | tojson }};
+    desenhar('grafProjeto', projeto, {
+      type: 'bar',
+      data: { labels: projeto.labels, datasets: [{ data: projeto.valores, backgroundColor: '#2f8f6b', borderRadius: 6 }] },
+      options: {
+        indexAxis: 'y',
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipMoeda },
+        scales: { x: { beginAtZero: true, ticks: { callback: moeda } }, y: { grid: { display: false } } }
+      }
+    });
+
+    // ===== Gráficos fixados (gerados por IA) =====
+    const fixados = {{ graficos_fixados | tojson }};
+    const TIPOS = { barra: 'bar', linha: 'line', pizza: 'pie' };
+
+    fixados.filter(g => g.dados).forEach(g => {
+      const d = g.dados;
+      const fmt = v => d.metrica === 'soma_valor' ? moeda(v) : Number(v).toLocaleString('pt-BR');
+      const tipo = TIPOS[d.tipo_grafico] || 'bar';
+      const cores = d.labels.map((_, i) => PALETA[i % PALETA.length]);
+
+      desenhar('grafFixado' + g.id, d, {
+        type: tipo,
+        data: {
+          labels: d.labels,
+          datasets: [{
+            data: d.valores,
+            backgroundColor: tipo === 'line' ? 'rgba(94, 79, 52, 0.12)' : cores,
+            borderColor: tipo === 'line' ? MARROM : (tipo === 'pie' ? '#fff' : cores),
+            borderWidth: tipo === 'line' ? 2 : 1,
+            borderRadius: tipo === 'bar' ? 6 : 0,
+            tension: 0.3,
+            fill: tipo === 'line'
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: tipo === 'pie', position: 'bottom', labels: { boxWidth: 12 } },
+            tooltip: { callbacks: { label: c => ' ' + fmt(c.parsed.y ?? c.parsed) } }
+          },
+          scales: tipo === 'pie' ? {} : {
+            y: { beginAtZero: true, ticks: { callback: fmt } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    });
+
+    async function desafixar(id) {
+      if (!confirm('Remover este gráfico do dashboard?')) return;
+      const resp = await fetch('/api/graficos/fixados/' + id, { method: 'DELETE' });
+      if (resp.ok) {
+        document.getElementById('fixado-' + id).remove();
+        if (!document.querySelector('.fixados .card-graf')) location.reload();
+      } else {
+        const dados = await resp.json().catch(() => ({}));
+        alert(dados.erro || 'Não foi possível remover o gráfico.');
+      }
+    }
+  </script>
 </body>
 </html>

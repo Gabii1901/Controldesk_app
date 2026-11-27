@@ -133,3 +133,21 @@ class Imagem(db.Model):
 
     despesa = db.relationship("Despesa", back_populates="imagens")
 
+
+# ==========================================
+# Gráfico gerado por IA fixado no dashboard
+# ==========================================
+class GraficoFixado(db.Model):
+    __tablename__ = "graficos_fixados"
+
+    id = db.Column(db.Integer, primary_key=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True)
+    titulo = db.Column(db.String(120), nullable=False)
+    pergunta = db.Column(db.String(255))
+    # Especificação validada (agrupamento, métrica, filtros). Os números são
+    # recalculados a cada abertura do dashboard, por isso o gráfico se atualiza.
+    especificacao = db.Column(db.JSON, nullable=False)
+    criado_em = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone("America/Sao_Paulo")),
+    )
