@@ -2,11 +2,11 @@
 
 /* ===== CARD DA TABELA ===== */
 .table-card {
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;
   border-radius: 18px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  backdrop-filter: blur(2px);
+  /* sem backdrop-filter: o desfoque sobre uma área grande pesava na rolagem */
 }
 
 .table-responsive {

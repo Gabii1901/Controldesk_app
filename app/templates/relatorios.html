@@ -12,13 +12,8 @@
 {% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_relatorios.css') }}?v=2">
-  <!-- jsPDF + autoTable -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-
-  <!-- Chart.js (gráficos por IA) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_relatorios.css') }}?v=3">
+  <!-- jsPDF/autoTable e Chart.js são carregados sob demanda (ver carregarScript no fim da página) -->
 
   <style>
     .modal-exportar-backdrop {
@@ -388,6 +383,31 @@
     const USUARIO_NOME = {{ usuario_nome | tojson }};
     const LOGO_URL = "{{ url_for('static', filename='Imagens/logosemfundo.png') }}";
 
+    // ===== Bibliotecas pesadas carregadas só quando forem usadas =====
+    // (jsPDF + autoTable ≈ 400 KB, Chart.js ≈ 200 KB). Antes travavam a abertura da tela.
+    const _scriptsCarregando = {};
+    function carregarScript(url) {
+      if (!_scriptsCarregando[url]) {
+        _scriptsCarregando[url] = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.onload = resolve;
+          s.onerror = () => { delete _scriptsCarregando[url]; reject(new Error('Falha ao carregar ' + url)); };
+          document.head.appendChild(s);
+        });
+      }
+      return _scriptsCarregando[url];
+    }
+
+    function carregarPDF() {
+      return carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+        .then(() => carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'));
+    }
+
+    function carregarChart() {
+      return carregarScript('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js');
+    }
+
     const filtros = {
       nome: document.getElementById('filtroNome'),
       cartao: document.getElementById('filtroCartao'),
@@ -426,51 +446,74 @@
       return data.includes(filtro);
     }
 
+    function valorDaCelula(texto) {
+      const valor = parseFloat(
+        texto.replace('R$', '').replace(/\./g, '').replace(',', '.').trim()
+      );
+      return isNaN(valor) ? 0 : valor;
+    }
+
+    // Lê o texto de cada linha UMA vez só. Antes, cada tecla nos filtros relia todas as células.
+    const dadosLinhas = Array.from(linhas).map(linha => {
+      const colunas = linha.querySelectorAll('td');
+      if (colunas.length === 0) return null;
+      return {
+        linha,
+        visivel: true,
+        nome: normalizarTexto(colunas[0].textContent),
+        cartao: normalizarTexto(colunas[1].textContent),
+        projeto: normalizarTexto(colunas[2].textContent),
+        empresa: normalizarTexto(colunas[3].textContent),
+        valor: normalizarTexto(colunas[4].textContent),
+        data: normalizarTexto(colunas[5].textContent),
+        descricao: normalizarTexto(colunas[6].textContent),
+        valorNumero: valorDaCelula(colunas[4].textContent)
+      };
+    }).filter(Boolean);
+
     function aplicarFiltros() {
-      linhas.forEach(linha => {
-        const colunas = linha.querySelectorAll('td');
-        if (colunas.length === 0) return;
+      const f = {
+        nome: normalizarTexto(filtros.nome.value),
+        cartao: normalizarTexto(filtros.cartao.value),
+        projeto: normalizarTexto(filtros.projeto.value),
+        empresa: normalizarTexto(filtros.empresa.value),
+        valor: normalizarTexto(filtros.valor.value),
+        data: filtros.data.value,
+        descricao: normalizarTexto(filtros.descricao.value)
+      };
 
-        const nome = normalizarTexto(colunas[0].textContent);
-        const cartao = normalizarTexto(colunas[1].textContent);
-        const projeto = normalizarTexto(colunas[2].textContent);
-        const empresa = normalizarTexto(colunas[3].textContent);
-        const valor = normalizarTexto(colunas[4].textContent);
-        const data = normalizarTexto(colunas[5].textContent);
-        const descricao = normalizarTexto(colunas[6].textContent);
-
+      dadosLinhas.forEach(d => {
         const match =
-          nome.includes(normalizarTexto(filtros.nome.value)) &&
-          cartao.includes(normalizarTexto(filtros.cartao.value)) &&
-          projeto.includes(normalizarTexto(filtros.projeto.value)) &&
-          empresa.includes(normalizarTexto(filtros.empresa.value)) &&
-          valor.includes(normalizarTexto(filtros.valor.value)) &&
-          dataBateComFiltro(data, filtros.data.value) &&
-          descricao.includes(normalizarTexto(filtros.descricao.value));
+          d.nome.includes(f.nome) &&
+          d.cartao.includes(f.cartao) &&
+          d.projeto.includes(f.projeto) &&
+          d.empresa.includes(f.empresa) &&
+          d.valor.includes(f.valor) &&
+          dataBateComFiltro(d.data, f.data) &&
+          d.descricao.includes(f.descricao);
 
-        linha.style.display = match ? '' : 'none';
+        // Só mexe no DOM quando a linha realmente muda de estado
+        if (match !== d.visivel) {
+          d.visivel = match;
+          d.linha.style.display = match ? '' : 'none';
+        }
       });
 
       calcularTotal();
     }
 
+    // Espera a pessoa parar de digitar (200 ms) antes de filtrar
+    let _timerFiltros = null;
+    function agendarFiltros() {
+      clearTimeout(_timerFiltros);
+      _timerFiltros = setTimeout(aplicarFiltros, 200);
+    }
+
     function calcularTotal() {
       let total = 0;
 
-      linhas.forEach(linha => {
-        if (linha.style.display === 'none') return;
-
-        const valorTexto = linha.children[4].textContent
-          .replace('R$', '')
-          .replace(/\./g, '')
-          .replace(',', '.')
-          .trim();
-
-        const valor = parseFloat(valorTexto);
-
-        if (!isNaN(valor)) {
-          total += valor;
-        }
+      dadosLinhas.forEach(d => {
+        if (d.visivel) total += d.valorNumero;
       });
 
       const totalFormatado = total.toLocaleString('pt-BR', {
@@ -527,6 +570,7 @@
 
     function abrirModalExportar() {
       modalExportar.classList.add('ativo');
+      carregarPDF().catch(() => {}); // já começa a baixar enquanto a pessoa escolhe o formato
     }
 
     function fecharModalExportar() {
@@ -768,8 +812,16 @@
       };
     }
 
-    function exportarPDF() {
+    async function exportarPDF() {
       fecharModalExportar();
+
+      try {
+        await carregarPDF();
+      } catch (erro) {
+        console.error(erro);
+        alert('Não foi possível carregar o gerador de PDF. Verifique a conexão e tente de novo.');
+        return;
+      }
 
       const dados = getLinhasVisiveis();
       const total = document.getElementById('totalValor').textContent.trim();
@@ -937,12 +989,12 @@
 
     filtros.data.addEventListener('input', function () {
       aplicarMascaraData(this);
-      aplicarFiltros();
+      agendarFiltros();
     });
 
     Object.entries(filtros).forEach(([chave, input]) => {
       if (chave === 'data') return;
-      input.addEventListener('input', aplicarFiltros);
+      input.addEventListener('input', agendarFiltros);
       input.addEventListener('change', aplicarFiltros);
     });
 
@@ -1026,6 +1078,7 @@
         btnFixar.disabled = !ultimaEspecificacao;
         btnFixar.querySelector('span').textContent = 'Fixar no dashboard';
         try {
+          await carregarChart();
           renderizarGraficoIA(dados);
           definirStatusIA('', '');
         } catch (erroRender) {
@@ -1119,6 +1172,11 @@
         botao.disabled = false;
       }
     }
+
+    // Começa a baixar o Chart.js assim que a pessoa clica no campo da IA
+    document.getElementById('iaPergunta').addEventListener('focus', function () {
+      carregarChart().catch(() => {});
+    }, { once: true });
 
     document.getElementById('iaPergunta').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {

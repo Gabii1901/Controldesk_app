@@ -116,7 +116,8 @@ class Imagem(db.Model):
     __tablename__ = "imagens"
 
     id = db.Column(db.Integer, primary_key=True)
-    despesa_id = db.Column(db.Integer, db.ForeignKey("despesas.id"), nullable=False)
+    # index: a tela de Relatórios busca o comprovante de cada despesa por este campo
+    despesa_id = db.Column(db.Integer, db.ForeignKey("despesas.id"), nullable=False, index=True)
     # Nullable: novos comprovantes são salvos em disco (ver `caminho`); esta
     # coluna só ainda tem valor para registros antigos não migrados.
     imagem = db.Column(db.LargeBinary, nullable=True)
