@@ -1,0 +1,14 @@
+{% with mensagens = get_flashed_messages(with_categories=true) %}
+  {% if mensagens %}
+  <div class="avisos">
+    {% for categoria, msg in mensagens %}
+    <div class="aviso aviso-{{ categoria }}">
+      {% if categoria == 'success' %}<i class="fa-solid fa-circle-check"></i>
+      {% elif categoria == 'danger' %}<i class="fa-solid fa-circle-exclamation"></i>
+      {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
+      <span>{{ msg }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}

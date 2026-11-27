@@ -1,71 +1,31 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cadastro de Usuário - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% set voltar_url = url_for('user_bp.listar_usuarios_page') %}
+{% set voltar_texto = 'Usuários' %}
+{% block title %}Novo usuário{% endblock %}
+{% block page_title %}Novo usuário{% endblock %}
+{% block page_sub %}O usuário terá acesso completo à gestão.{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/cadastro_usuario.css') }}?v=2">
-</head>
-
-<body class="cd-body">
-
-  <!-- HEADER -->
-  <header class="top-bar">
-    <h1 class="cd-title">ControlDesk</h1>
-  </header>
-
-  <!-- CONTEÚDO -->
-  <main class="cd-wrap">
-    <h2 class="page-title">Cadastro de Usuário</h2>
-
-    <div class="card-form">
-      <form action="/cadastro_usuario" method="POST">
-
-        <div class="form-group">
-          <label for="nome">Nome Completo</label>
-          <input
-            type="text"
-            id="nome"
-            name="nome"
-            placeholder="Digite o nome completo"
-            required
-          >
-        </div>
-
-        <div class="form-group">
-          <label for="cpf">CPF</label>
-          <input
-            type="text"
-            id="cpf"
-            name="cpf"
-            placeholder="XXX.XXX.XXX-XX"
-            required
-          >
-        </div>
-
-        <div class="form-group">
-          <label for="senha">Senha</label>
-          <input
-            type="password"
-            id="senha"
-            name="senha"
-            placeholder="Senha de acesso"
-            required
-          >
-        </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">
-            💾 Cadastrar
-          </button>
-
-          <a href="/usuarios/listar" class="btn-secondary">
-            ❌ Cancelar
-          </a>
-        </div>
-      </form>
+{% block content %}
+<div class="card card-form">
+  <form action="{{ url_for('user_bp.cadastro_usuario') }}" method="POST">
+    <div class="campo">
+      <label for="nome">Nome completo <span class="obrigatorio">*</span></label>
+      <input type="text" id="nome" name="nome" placeholder="Digite o nome completo" required>
     </div>
-  </main>
-</body>
-</html>
+    <div class="campos-2">
+      <div class="campo">
+        <label for="cpf">CPF <span class="obrigatorio">*</span></label>
+        <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00" required>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha <span class="obrigatorio">*</span></label>
+        <input type="password" id="senha" name="senha" placeholder="Senha de acesso" required>
+      </div>
+    </div>
+    <div class="form-acoes">
+      <button type="submit" class="btn btn-primario"><i class="fa-solid fa-check"></i> Cadastrar</button>
+      <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="btn btn-secundario">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

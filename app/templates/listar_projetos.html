@@ -1,56 +1,47 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projetos - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Projetos{% endblock %}
+{% block page_title %}Projetos{% endblock %}
+{% block page_sub %}{{ projetos | length }} cadastrado{{ 's' if projetos | length != 1 }}{% endblock %}
+{% block page_actions %}
+  <a href="{{ url_for('projeto_bp.cadastro_projeto_page') }}" class="btn btn-primario">
+    <i class="fa-solid fa-plus"></i> Novo projeto
+  </a>
+{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_projetos.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
-<body class="cd-body">
-
-  <!-- HEADER -->
-  <header class="top-bar">
-    <h1 class="cd-title">CONTROLDESK</h1>
-
-    <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn-voltar" title="Voltar">
-      <i class="fa-solid fa-arrow-left"></i>
-    </a>
-  </header>
-
-  <!-- CONTEÚDO -->
-  <div class="cd-wrap">
-
-    <div class="page-title">Projetos</div>
-
-    <div class="lista-projetos">
-      {% for projeto in projetos %}
-        <div class="projeto-card">
-          <div class="projeto-info">
-            <strong>{{ projeto.nome }}</strong>
-          </div>
-
-          <a
-            href="{{ url_for('projeto_bp.editar_projeto', id=projeto.id) }}"
-            class="edit-btn"
-            title="Editar projeto"
-          >
-            <i class="fa-solid fa-pen"></i>
-          </a>
-        </div>
-      {% endfor %}
-
-      <a
-        href="{{ url_for('projeto_bp.cadastro_projeto_page') }}"
-        class="projeto-card cadastro"
-      >
-        <i class="fa-solid fa-plus"></i>
-        <span>Cadastrar novo projeto</span>
-      </a>
-    </div>
-
+{% block content %}
+  {% if projetos %}
+  <div class="busca">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" placeholder="Buscar por nome ou local" data-busca="#lista">
   </div>
-
-</body>
-</html>
+  <div class="lista" id="lista">
+    {% for projeto in projetos %}
+    <div class="lista-item" data-texto="{{ projeto.nome }} {{ projeto.local }}">
+      <div class="avatar"><i class="fa-solid fa-diagram-project"></i></div>
+      <div class="lista-info">
+        <strong>{{ projeto.nome }}</strong>
+        <span>{{ projeto.local }}{% if projeto.empresa %} · {{ projeto.empresa.razao_social }}{% endif %}</span>
+      </div>
+      {% if projeto.status == 'EM ANDAMENTO' %}
+        <span class="badge badge-verde">Em andamento</span>
+      {% elif projeto.status == 'CANCELADO' %}
+        <span class="badge badge-vermelho">Cancelado</span>
+      {% elif projeto.status %}
+        <span class="badge">{{ projeto.status | capitalize }}</span>
+      {% endif %}
+      <div class="lista-acoes">
+        <a href="{{ url_for('projeto_bp.editar_projeto', id=projeto.id) }}" class="btn-icone" title="Editar projeto">
+          <i class="fa-solid fa-pen"></i>
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card vazio">
+    <i class="fa-solid fa-diagram-project"></i>
+    <p>Nenhum projeto cadastrado ainda.</p>
+    <a href="{{ url_for('projeto_bp.cadastro_projeto_page') }}" class="btn btn-primario">Cadastrar projeto</a>
+  </div>
+  {% endif %}
+{% endblock %}

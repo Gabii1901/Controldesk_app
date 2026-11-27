@@ -1,62 +1,129 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ControlDesk - Login</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/login.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar - ControlDesk</title>
+  <link rel="icon" href="{{ url_for('static', filename='Imagens/logosemfundo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/ui.css') }}?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+      background: var(--branco);
+    }
+
+    .login-marca {
+      background: var(--marrom);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-marca img {
+      width: 150px; max-width: 50%; margin-bottom: 24px;
+      background: #fff; border-radius: 24px; padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .login-marca h1 { margin: 0; font-size: 30px; letter-spacing: 2px; }
+    .login-marca p { margin: 10px 0 0; opacity: 0.75; max-width: 320px; line-height: 1.5; }
+
+    .login-form-lado {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      background: var(--verde-fundo);
+    }
+
+    .login-card { width: 100%; max-width: 380px; }
+    .login-card h2 { margin: 0 0 4px; font-size: 24px; }
+    .login-card .pg-sub { margin-bottom: 24px; }
+
+    .senha-wrap { position: relative; }
+    .senha-wrap input { padding-right: 44px !important; }
+    .senha-wrap button {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      background: none; border: 0; color: var(--texto-suave); cursor: pointer;
+      width: 34px; height: 34px; border-radius: 8px;
+    }
+    .senha-wrap button:hover { background: var(--marrom-claro); }
+
+    .lembrar {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; margin: -4px 0 20px; color: var(--texto-suave);
+    }
+    .lembrar input { accent-color: var(--marrom); width: 16px; height: 16px; }
+
+    @media (max-width: 760px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .login-marca { padding: 28px 20px; }
+      .login-marca img { width: 76px; padding: 10px; border-radius: 16px; margin-bottom: 12px; }
+      .login-marca h1 { font-size: 22px; }
+      .login-marca p { display: none; }
+      .login-form-lado { align-items: flex-start; }
+    }
+  </style>
 </head>
-<body class="cd-body">
+<body>
 
-    <header class="top-bar">
-        <div class="brand">
-            <img src="{{ url_for('static', filename='Imagens/logosemfundo.png') }}" alt="ControlDesk" class="logo">
-            <h1 class="cd-title">CONTROLDESK</h1>
+  <section class="login-marca">
+    <img src="{{ url_for('static', filename='Imagens/logosemfundo.png') }}" alt="">
+    <h1>CONTROLDESK</h1>
+    <p>Controle de despesas corporativas, com comprovantes e relatórios em um só lugar.</p>
+  </section>
+
+  <section class="login-form-lado">
+    <div class="login-card">
+      <h2>Entrar</h2>
+      <p class="pg-sub">Use seu CPF e senha.</p>
+
+      {% include 'layouts/_avisos.html' %}
+
+      <form action="{{ url_for('auth_bp.login') }}" method="POST">
+        <div class="campo">
+          <label for="cpf">CPF</label>
+          <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00" autocomplete="username" required autofocus>
         </div>
-    </header>
 
-    <div class="container">
-        <div class="login-box">
-            <img src="{{ url_for('static', filename='Imagens/UserIcon SF.png') }}" alt="User Icon" class="user-icon">
-
-            <form action="{{ url_for('auth_bp.login') }}" method="POST">
-                <label for="cpf">Usuário</label>
-                <input type="text" id="cpf" name="cpf" placeholder="coloque seu usuário aqui" required>
-
-                <label for="senha">Senha</label>
-                <div class="password-container">
-                    <input type="password" id="senha" name="senha" placeholder="sua senha aqui" required>
-                    <i class="fas fa-eye toggle-password" onclick="togglePassword()"></i>
-                </div>
-
-                <div class="remember-me">
-                    <input type="checkbox" id="remember" checked>
-                    <label for="remember">Mantenha-me Conectado</label>
-                </div>
-
-                <button type="submit" class="login-btn">
-                    Entrar <i class="fa-solid fa-arrow-right"></i>
-                </button>
-            </form>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <div class="senha-wrap">
+            <input type="password" id="senha" name="senha" placeholder="Sua senha" autocomplete="current-password" required>
+            <button type="button" onclick="togglePassword()" aria-label="Mostrar senha">
+              <i class="fa-solid fa-eye toggle-password"></i>
+            </button>
+          </div>
         </div>
+
+        <label class="lembrar" for="remember">
+          <input type="checkbox" id="remember" checked> Manter conectado
+        </label>
+
+        <button type="submit" class="btn btn-primario btn-grande btn-bloco">
+          Entrar <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
     </div>
+  </section>
 
 <script>
-    function togglePassword() {
-        var senhaInput = document.getElementById("senha");
-        var icon = document.querySelector(".toggle-password");
-
-        if (senhaInput.type === "password") {
-            senhaInput.type = "text";
-            icon.classList.remove("fa-eye");
-            icon.classList.add("fa-eye-slash");
-        } else {
-            senhaInput.type = "password";
-            icon.classList.remove("fa-eye-slash");
-            icon.classList.add("fa-eye");
-        }
-    }
+  function togglePassword() {
+    const senha = document.getElementById("senha");
+    const icone = document.querySelector(".toggle-password");
+    const mostrar = senha.type === "password";
+    senha.type = mostrar ? "text" : "password";
+    icone.classList.toggle("fa-eye", !mostrar);
+    icone.classList.toggle("fa-eye-slash", mostrar);
+  }
 </script>
 </body>
 </html>

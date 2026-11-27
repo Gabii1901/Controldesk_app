@@ -1,70 +1,47 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Controle de Despesas - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Controle de Despesas{% endblock %}
+{% block page_title %}Controle de Despesas{% endblock %}
+{% block page_sub %}{{ despesas | length }} despesa{{ 's' if despesas | length != 1 }} lançada{{ 's' if despesas | length != 1 }}{% endblock %}
+{% block page_actions %}
+  <a href="{{ url_for('relatorio_bp.listar_relatorios') }}" class="btn btn-secundario">
+    <i class="fa-solid fa-file-lines"></i> Ver relatórios
+  </a>
+{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/controle_despesas.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
-
-<body class="cd-body">
-
-  <!-- HEADER -->
-  <header class="top-bar">
-    <h1 class="cd-title">CONTROLDESK</h1>
-
-    <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn-voltar" title="Voltar">
-      <i class="fa-solid fa-arrow-left"></i>
-    </a>
-  </header>
-
-  <!-- CONTEÚDO -->
-  <div class="cd-wrap">
-
-    <div class="page-title">Controle de Despesas</div>
-
-    <div class="lista-despesas">
-      {% for despesa in despesas %}
-        <div class="despesa-card">
-
-          <div class="despesa-info">
-            <strong>{{ despesa.nome_colaborador }}</strong>
-
-            <span class="valor">
-              R$
-              {{ "{:,.2f}".format(despesa.valor)
-                  .replace(",", "X")
-                  .replace(".", ",")
-                  .replace("X", ".") }}
-            </span>
-
-            <p class="descricao">{{ despesa.descricao }}</p>
-
-            <small>
-              {% if despesa.data_registro %}
-                {{ despesa.data_registro.strftime('%d/%m/%Y') }}
-              {% else %}
-                Data não informada
-              {% endif %}
-            </small>
-          </div>
-
-          <a
-            href="{{ url_for('despesa_bp.excluir_despesa', id=despesa.id) }}"
-            class="excluir-btn"
-            onclick="return confirm('Deseja excluir esta despesa?')"
-            title="Excluir despesa"
-          >
-            <i class="fa-solid fa-trash"></i>
-          </a>
-
-        </div>
-      {% endfor %}
-    </div>
-
+{% block content %}
+  {% if despesas %}
+  <div class="busca">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" placeholder="Buscar por colaborador ou descrição" data-busca="#lista">
   </div>
-
-</body>
-</html>
+  <div class="lista" id="lista">
+    {% for despesa in despesas %}
+    <div class="lista-item" data-texto="{{ despesa.nome_colaborador }} {{ despesa.descricao }} {{ despesa.nome_projeto }}">
+      <div class="avatar">{{ (despesa.nome_colaborador or '?')[:1] | upper }}</div>
+      <div class="lista-info">
+        <strong>{{ despesa.nome_colaborador }}</strong>
+        <span>
+          {{ despesa.descricao }}
+          {% if despesa.nome_projeto %} · {{ despesa.nome_projeto }}{% endif %}
+          · {% if despesa.data_registro %}{{ despesa.data_registro.strftime('%d/%m/%Y') }}{% else %}Data não informada{% endif %}
+        </span>
+      </div>
+      <span class="lista-valor">
+        R$ {{ "{:,.2f}".format(despesa.valor or 0).replace(",", "X").replace(".", ",").replace("X", ".") }}
+      </span>
+      <div class="lista-acoes">
+        <a href="{{ url_for('despesa_bp.excluir_despesa', id=despesa.id) }}" class="btn-icone perigo"
+           onclick="return confirm('Deseja excluir esta despesa?')" title="Excluir despesa">
+          <i class="fa-solid fa-trash"></i>
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card vazio">
+    <i class="fa-solid fa-wallet"></i>
+    <p>Nenhuma despesa lançada ainda.</p>
+  </div>
+  {% endif %}
+{% endblock %}

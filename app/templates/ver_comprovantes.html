@@ -1,110 +1,107 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Comprovantes Enviados - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Comprovantes{% endblock %}
+{% block page_title %}Comprovantes{% endblock %}
+{% block page_sub %}Fotos enviadas pelos colaboradores junto com as despesas{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/ver_comprovantes.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
+{% block head %}
+<style>
+  .grade-comprovantes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+  }
 
-<body class="cd-body">
+  .comprovante {
+    background: #fff;
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
 
-  <!-- HEADER -->
-  <header class="top-bar">
-    <h1 class="cd-title">CONTROLDESK</h1>
+  .comprovante-foto {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: var(--marrom-claro);
+  }
 
-    <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn-voltar" title="Voltar">
-      <i class="fa-solid fa-arrow-left"></i>
-    </a>
-  </header>
+  .comprovante-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 
-  <!-- CONTEÚDO -->
-  <div class="cd-wrap">
+  .comprovante-info {
+    padding: 12px 14px 14px;
+    font-size: 13px;
+    color: var(--texto-suave);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
 
-    <div class="page-title">Comprovantes Enviados</div>
+  .comprovante-info strong {
+    color: var(--texto);
+    font-size: 14px;
+  }
 
-    {% if imagens and imagens|length > 0 %}
+  .comprovante-info .btn {
+    margin-top: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+</style>
+{% endblock %}
 
-      <div class="lista-comprovantes">
-        {% for imagem in imagens %}
-          <div class="comprovante-card">
-
-            <img
-              src="{{ url_for('despesa_bp.imagem_blob', id=imagem.id) }}"
-              alt="Comprovante da despesa"
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-            >
-
-            <div class="comprovante-info">
-              <p><strong>Colaborador:</strong> {{ imagem.despesa.nome_colaborador }}</p>
-              <p><strong>Despesa nº:</strong> {{ imagem.despesa.id }}</p>
-              <p>
-                <strong>Enviado em:</strong>
-                {{ imagem.data_upload.strftime('%d/%m/%Y %H:%M') }}
-              </p>
-
-              <a
-                href="{{ url_for('despesa_bp.download_imagem', id=imagem.id) }}"
-                class="btn-download">
-                <i class="fa-solid fa-download"></i>
-                Baixar comprovante
-              </a>
-            </div>
-
-          </div>
-        {% endfor %}
-      </div>
-
-      {# ✅ PAGINAÇÃO (só aparece se você passou "pag" no render_template) #}
-      {% if pag is defined %}
-        <div class="paginacao" style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
-          
-          {% if pag.has_prev %}
-            <a class="btn-download"
-               href="{{ url_for('despesa_bp.ver_comprovantes', page=pag.prev_num, per=pag.per_page) }}"
-               style="text-decoration:none;">
-              <i class="fa-solid fa-chevron-left"></i>
-              Anterior
-            </a>
-          {% else %}
-            <span class="btn-download" style="opacity:.45;cursor:not-allowed;pointer-events:none;">
-              <i class="fa-solid fa-chevron-left"></i>
-              Anterior
-            </span>
-          {% endif %}
-
-          <span style="font-weight:600;">
-            Página {{ pag.page }} de {{ pag.pages if pag.pages else 1 }}
-          </span>
-
-          {% if pag.has_next %}
-            <a class="btn-download"
-               href="{{ url_for('despesa_bp.ver_comprovantes', page=pag.next_num, per=pag.per_page) }}"
-               style="text-decoration:none;">
-              Próxima
-              <i class="fa-solid fa-chevron-right"></i>
-            </a>
-          {% else %}
-            <span class="btn-download" style="opacity:.45;cursor:not-allowed;pointer-events:none;">
-              Próxima
-              <i class="fa-solid fa-chevron-right"></i>
-            </span>
-          {% endif %}
-
+{% block content %}
+  {% if imagens and imagens|length > 0 %}
+    <div class="grade-comprovantes">
+      {% for imagem in imagens %}
+      <div class="comprovante">
+        <a class="comprovante-foto" href="{{ url_for('despesa_bp.imagem_blob', id=imagem.id) }}" target="_blank" title="Abrir em tamanho real">
+          <img src="{{ url_for('despesa_bp.imagem_blob', id=imagem.id) }}" alt="Comprovante da despesa {{ imagem.despesa.id }}"
+               loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        </a>
+        <div class="comprovante-info">
+          <strong>{{ imagem.despesa.nome_colaborador }}</strong>
+          <span>Despesa nº {{ imagem.despesa.id }}</span>
+          <span>Enviado em {{ imagem.data_upload.strftime('%d/%m/%Y %H:%M') }}</span>
+          <a href="{{ url_for('despesa_bp.download_imagem', id=imagem.id) }}" class="btn btn-secundario">
+            <i class="fa-solid fa-download"></i> Baixar
+          </a>
         </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if pag is defined %}
+    <div class="paginacao">
+      {% if pag.has_prev %}
+        <a class="btn btn-secundario" href="{{ url_for('despesa_bp.ver_comprovantes', page=pag.prev_num, per=pag.per_page) }}">
+          <i class="fa-solid fa-chevron-left"></i> Anterior
+        </a>
+      {% else %}
+        <span class="btn btn-secundario" style="opacity:.45;pointer-events:none;"><i class="fa-solid fa-chevron-left"></i> Anterior</span>
       {% endif %}
 
-    {% else %}
-      <div style="padding:16px;border:1px dashed #ccc;border-radius:10px;text-align:center;">
-        Nenhum comprovante encontrado.
-      </div>
+      <span>Página {{ pag.page }} de {{ pag.pages if pag.pages else 1 }}</span>
+
+      {% if pag.has_next %}
+        <a class="btn btn-secundario" href="{{ url_for('despesa_bp.ver_comprovantes', page=pag.next_num, per=pag.per_page) }}">
+          Próxima <i class="fa-solid fa-chevron-right"></i>
+        </a>
+      {% else %}
+        <span class="btn btn-secundario" style="opacity:.45;pointer-events:none;">Próxima <i class="fa-solid fa-chevron-right"></i></span>
+      {% endif %}
+    </div>
     {% endif %}
-
-  </div>
-
-</body>
-</html>
+  {% else %}
+    <div class="card vazio">
+      <i class="fa-solid fa-receipt"></i>
+      <p>Nenhum comprovante encontrado.</p>
+    </div>
+  {% endif %}
+{% endblock %}

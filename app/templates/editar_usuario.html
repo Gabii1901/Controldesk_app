@@ -1,56 +1,31 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editar Usuário - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% set voltar_url = url_for('user_bp.listar_usuarios_page') %}
+{% set voltar_texto = 'Usuários' %}
+{% block title %}Editar usuário{% endblock %}
+{% block page_title %}{{ usuario.nome }}{% endblock %}
+{% block page_sub %}CPF {{ usuario.cpf }}{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/editar_usuario.css') }}?v=3">
-</head>
-
-<body class="cd-body">
-
-  <header class="top-bar">
-    <h1 class="cd-title">ControlDesk</h1>
-    <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="btn-voltar" title="Voltar">⮌</a>
-  </header>
-
-  <main class="cd-wrap">
-    <h2 class="page-title">Editar Usuário</h2>
-
-    <div class="card-form">
-
-      <div class="entity-pill">
-        <span class="pill-title">{{ usuario.nome }}</span>
-        <span class="pill-sub">CPF: {{ usuario.cpf }}</span>
-      </div>
-
-      <!-- Mantive POST no mesmo endpoint atual (method POST sem action) -->
-      <form method="POST">
-
-        <div class="form-group">
-          <label for="nome">Nome</label>
-          <input type="text" name="nome" id="nome" value="{{ usuario.nome }}" required>
-        </div>
-
-        <div class="form-group">
-          <label for="cpf">CPF</label>
-          <input type="text" name="cpf" id="cpf" value="{{ usuario.cpf }}" required>
-        </div>
-
-        <div class="form-group">
-          <label for="senha">Nova Senha (opcional)</label>
-          <input type="password" name="senha" id="senha" placeholder="Deixe em branco para não alterar">
-        </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">💾 Salvar Alterações</button>
-          <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="btn-secondary">❌ Cancelar</a>
-        </div>
-
-      </form>
+{% block content %}
+<div class="card card-form">
+  <form method="POST">
+    <div class="campo">
+      <label for="nome">Nome <span class="obrigatorio">*</span></label>
+      <input type="text" name="nome" id="nome" value="{{ usuario.nome }}" required>
     </div>
-  </main>
-
-</body>
-</html>
+    <div class="campos-2">
+      <div class="campo">
+        <label for="cpf">CPF <span class="obrigatorio">*</span></label>
+        <input type="text" name="cpf" id="cpf" value="{{ usuario.cpf }}" required>
+      </div>
+      <div class="campo">
+        <label for="senha">Nova senha</label>
+        <input type="password" name="senha" id="senha" placeholder="Em branco mantém a atual">
+      </div>
+    </div>
+    <div class="form-acoes">
+      <button type="submit" class="btn btn-primario"><i class="fa-solid fa-check"></i> Salvar alterações</button>
+      <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="btn btn-secundario">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

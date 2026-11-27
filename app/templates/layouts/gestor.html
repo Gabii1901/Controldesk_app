@@ -1,0 +1,97 @@
+{#
+  Layout das telas da gestão: menu lateral + área de conteúdo.
+  Blocos: title, head, voltar_url/voltar_texto (variáveis), page_title,
+  page_sub, page_actions, content, after_content, scripts.
+#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ControlDesk{% endblock %} - ControlDesk</title>
+  <link rel="icon" href="{{ url_for('static', filename='Imagens/logosemfundo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/ui.css') }}?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  {% set ep = request.endpoint or '' %}
+  {% set bp = request.blueprint or '' %}
+  {% set menu = [
+    (None, 'Início', 'fa-chart-line', 'dashboard_bp.dashboard', bp == 'dashboard_bp'),
+    ('Despesas', 'Controle de Despesas', 'fa-wallet', 'despesa_bp.controle_despesas', ep == 'despesa_bp.controle_despesas'),
+    (None, 'Comprovantes', 'fa-receipt', 'despesa_bp.ver_comprovantes', ep == 'despesa_bp.ver_comprovantes'),
+    (None, 'Relatórios', 'fa-file-lines', 'relatorio_bp.listar_relatorios', bp == 'relatorio_bp'),
+    ('Cadastros', 'Empresas', 'fa-building', 'empresa_bp.listar_empresas', bp == 'empresa_bp'),
+    (None, 'Projetos', 'fa-diagram-project', 'projeto_bp.listar_projetos', bp == 'projeto_bp'),
+    (None, 'Colaboradores', 'fa-users', 'colaborador_bp.listar_colaboradores', bp == 'colaborador_bp'),
+    (None, 'Usuários', 'fa-user-gear', 'user_bp.listar_usuarios_page', bp == 'user_bp'),
+  ] %}
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">CONTROLDESK</div>
+    <nav class="sidebar-nav">
+      {% for grupo, rotulo, icone, endpoint, ativo in menu %}
+        {% if grupo %}<span class="nav-grupo">{{ grupo }}</span>{% endif %}
+        <a href="{{ url_for(endpoint) }}" class="nav-item{% if ativo %} ativo{% endif %}">
+          <i class="fa-solid {{ icone }}"></i><span>{{ rotulo }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <a href="{{ url_for('auth_bp.logout') }}" class="nav-item nav-sair">
+      <i class="fa-solid fa-right-from-bracket"></i><span>Sair</span>
+    </a>
+  </aside>
+  <div class="sidebar-fundo" id="sidebarFundo"></div>
+
+  <main class="conteudo">
+    <header class="pg-head">
+      <div class="pg-head-titulo">
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          {% if voltar_url is defined %}
+          <a href="{{ voltar_url }}" class="pg-voltar">
+            <i class="fa-solid fa-arrow-left"></i> {{ voltar_texto | default('Voltar') }}
+          </a>
+          {% endif %}
+          <h1 class="pg-title">{% block page_title %}{% endblock %}</h1>
+          {% if self.page_sub() | trim %}<p class="pg-sub">{% block page_sub %}{% endblock %}</p>{% endif %}
+        </div>
+      </div>
+      <div class="pg-acoes">{% block page_actions %}{% endblock %}</div>
+    </header>
+
+    {% include 'layouts/_avisos.html' %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block after_content %}{% endblock %}
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('sidebar');
+      const fundo = document.getElementById('sidebarFundo');
+      const alternar = () => { sidebar.classList.toggle('aberta'); fundo.classList.toggle('aberta'); };
+      document.getElementById('menuToggle').addEventListener('click', alternar);
+      fundo.addEventListener('click', alternar);
+
+      // Busca rápida nas listas: <input data-busca="#idDaLista">
+      document.querySelectorAll('[data-busca]').forEach(function (campo) {
+        const alvo = document.querySelector(campo.dataset.busca);
+        if (!alvo) return;
+        campo.addEventListener('input', function () {
+          const termo = campo.value.trim().toLowerCase();
+          alvo.querySelectorAll('[data-texto]').forEach(function (item) {
+            item.style.display = item.dataset.texto.toLowerCase().includes(termo) ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

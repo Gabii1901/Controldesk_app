@@ -1,105 +1,72 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editar Colaborador - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% set voltar_url = url_for('colaborador_bp.listar_colaboradores') %}
+{% set voltar_texto = 'Colaboradores' %}
+{% block title %}Editar colaborador{% endblock %}
+{% block page_title %}{{ colaborador.nome }}{% endblock %}
+{% block page_sub %}CPF {{ colaborador.cpf }} · {% if colaborador.ativo %}Ativo{% else %}Inativo{% endif %}{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/editar_colaborador.css') }}?v=3">
-</head>
-
-<body class="cd-body">
-
-  <header class="top-bar">
-    <h1 class="cd-title">ControlDesk</h1>
-    <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="btn-voltar" title="Voltar">⮌</a>
-  </header>
-
-  <main class="cd-wrap">
-    <h2 class="page-title">Editar Colaborador</h2>
-
-    <div class="card-form">
-
-      <!-- Cabeçalho do card com nome -->
-      <div class="entity-pill">
-        <span class="pill-title">{{ colaborador.nome }}</span>
-        <span class="pill-sub">CPF: {{ colaborador.cpf }}</span>
-      </div>
-
-      <!-- FORM 1: Atualizar dados -->
-      <form action="{{ url_for('colaborador_bp.atualizar_colaborador', id=colaborador.id) }}" method="POST" class="form-main">
-
-        <div class="form-group">
-          <label for="nome">Nome</label>
-          <input type="text" id="nome" name="nome" value="{{ colaborador.nome }}" required>
-        </div>
-
-        <div class="form-group">
-          <label for="cpf">CPF</label>
-          <input type="text" id="cpf" name="cpf" value="{{ colaborador.cpf }}" required>
-        </div>
-
-        <div class="form-group">
-          <label for="numero_cartao">Número do Cartão</label>
-          <input type="text" id="numero_cartao" name="numero_cartao" value="{{ colaborador.numero_cartao }}" required>
-        </div>
-
-        <div class="form-group">
-          <label>Projetos</label>
-
-          <div class="checkbox-scroll" role="group" aria-label="Projetos">
-            {% for projeto in projetos %}
-              <label class="checkbox-item" for="projeto_{{ projeto.id }}">
-                <input
-                  type="checkbox"
-                  id="projeto_{{ projeto.id }}"
-                  name="projetos"
-                  value="{{ projeto.id }}"
-                  {% if projeto.id in colaborador_projetos_ids %}checked{% endif %}
-                >
-                <span>{{ projeto.nome }}</span>
-              </label>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="empresa">Empresa</label>
-          <select id="empresa" name="empresa_id" required>
-            {% for empresa in empresas %}
-              <option value="{{ empresa.id }}" {% if empresa.id == colaborador.empresa_id %}selected{% endif %}>
-                {{ empresa.razao_social }}
-              </option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="senha">Nova Senha (opcional)</label>
-          <input type="password" id="senha" name="senha" placeholder="Deixe em branco para manter a senha atual">
-        </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">💾 Salvar</button>
-          <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="btn-secondary">❌ Cancelar</a>
-        </div>
-
-      </form>
-
-      <!-- Linha divisória -->
-      <div class="divider"></div>
-
-      <!-- FORM 2: Ativar/Inativar (separado) -->
-      <form action="{{ url_for('colaborador_bp.alterar_status', id=colaborador.id) }}" method="POST" class="form-status">
-        {% if colaborador.ativo %}
-          <button type="submit" class="btn-danger">⛔ Inativar</button>
-        {% else %}
-          <button type="submit" class="btn-warn">✅ Ativar</button>
-        {% endif %}
-      </form>
-
+{% block content %}
+<div class="card card-form">
+  <form action="{{ url_for('colaborador_bp.atualizar_colaborador', id=colaborador.id) }}" method="POST">
+    <div class="campo">
+      <label for="nome">Nome <span class="obrigatorio">*</span></label>
+      <input type="text" id="nome" name="nome" value="{{ colaborador.nome }}" required>
     </div>
-  </main>
+    <div class="campos-2">
+      <div class="campo">
+        <label for="cpf">CPF <span class="obrigatorio">*</span></label>
+        <input type="text" id="cpf" name="cpf" value="{{ colaborador.cpf }}" required>
+      </div>
+      <div class="campo">
+        <label for="numero_cartao">Final do cartão <span class="obrigatorio">*</span></label>
+        <input type="text" id="numero_cartao" name="numero_cartao" value="{{ colaborador.numero_cartao }}" maxlength="4" required>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="empresa">Empresa <span class="obrigatorio">*</span></label>
+      <select id="empresa" name="empresa_id" required>
+        {% for empresa in empresas %}
+          <option value="{{ empresa.id }}" {% if empresa.id == colaborador.empresa_id %}selected{% endif %}>{{ empresa.razao_social }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <span class="campo-rotulo">Projetos</span>
+      <div class="opcoes" role="group" aria-label="Projetos">
+        {% for projeto in projetos %}
+          <label class="opcao" for="projeto_{{ projeto.id }}">
+            <input type="checkbox" id="projeto_{{ projeto.id }}" name="projetos" value="{{ projeto.id }}"
+                   {% if projeto.id in colaborador_projetos_ids %}checked{% endif %}>
+            <span>{{ projeto.nome }}</span>
+          </label>
+        {% else %}
+          <span class="campo-dica">Nenhum projeto cadastrado.</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="campo">
+      <label for="senha">Nova senha</label>
+      <input type="password" id="senha" name="senha" placeholder="Deixe em branco para manter a senha atual">
+    </div>
+    <div class="form-acoes">
+      <button type="submit" class="btn btn-primario"><i class="fa-solid fa-check"></i> Salvar alterações</button>
+      <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="btn btn-secundario">Cancelar</a>
+    </div>
+  </form>
+</div>
 
-</body>
-</html>
+<div class="card card-form zona-perigo">
+  {% if colaborador.ativo %}
+    <p>Um colaborador inativo não consegue mais entrar no sistema.</p>
+    <form action="{{ url_for('colaborador_bp.alterar_status', id=colaborador.id) }}" method="POST"
+          onsubmit="return confirm('Inativar este colaborador?')">
+      <button type="submit" class="btn btn-perigo"><i class="fa-solid fa-ban"></i> Inativar</button>
+    </form>
+  {% else %}
+    <p>Este colaborador está inativo.</p>
+    <form action="{{ url_for('colaborador_bp.alterar_status', id=colaborador.id) }}" method="POST">
+      <button type="submit" class="btn btn-sucesso"><i class="fa-solid fa-check"></i> Ativar</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

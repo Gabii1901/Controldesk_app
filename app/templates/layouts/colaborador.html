@@ -1,0 +1,30 @@
+{# Layout das telas do colaborador: topo simples e conteúdo centralizado (pensado para celular). #}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ControlDesk{% endblock %} - ControlDesk</title>
+  <link rel="icon" href="{{ url_for('static', filename='Imagens/logosemfundo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/ui.css') }}?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topo-simples">
+    <a href="{{ url_for('despesa_bp.menu_despesas') }}" class="marca">CONTROLDESK</a>
+    {% block topo_acao %}
+    <a href="{{ url_for('auth_bp.logout') }}" class="topo-acao" title="Sair">
+      <span>Sair</span> <i class="fa-solid fa-right-from-bracket"></i>
+    </a>
+    {% endblock %}
+  </header>
+
+  <main class="conteudo-estreito">
+    {% include 'layouts/_avisos.html' %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

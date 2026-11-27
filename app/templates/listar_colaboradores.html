@@ -1,57 +1,41 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Colaboradores - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Colaboradores{% endblock %}
+{% block page_title %}Colaboradores{% endblock %}
+{% block page_sub %}{{ colaboradores | length }} cadastrado{{ 's' if colaboradores | length != 1 }}{% endblock %}
+{% block page_actions %}
+  <a href="{{ url_for('colaborador_bp.cadastro_colaborador_page') }}" class="btn btn-primario">
+    <i class="fa-solid fa-plus"></i> Novo colaborador
+  </a>
+{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_colaboradores.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
-<body class="cd-body">
-
-  <!-- HEADER -->
-  <header class="top-bar">
-    <h1 class="cd-title">CONTROLDESK</h1>
-
-    <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn-voltar" title="Voltar">
-      <i class="fa-solid fa-arrow-left"></i>
-    </a>
-  </header>
-
-  <!-- CONTEÚDO -->
-  <div class="cd-wrap">
-
-    <div class="page-title">Colaboradores</div>
-
-    <div class="lista-colaboradores">
-      {% for colaborador in colaboradores %}
-        <div class="colaborador-card">
-          <div class="colaborador-info">
-            <strong>{{ colaborador.nome }}</strong>
-            <span>Cartão {{ colaborador.numero_cartao }}</span>
-          </div>
-
-          <a
-            href="{{ url_for('colaborador_bp.editar_colaborador', id=colaborador.id) }}"
-            class="edit-btn"
-            title="Editar colaborador"
-          >
-            <i class="fa-solid fa-pen"></i>
-          </a>
-        </div>
-      {% endfor %}
-
-      <a
-        href="{{ url_for('colaborador_bp.cadastro_colaborador_page') }}"
-        class="colaborador-card cadastro"
-      >
-        <i class="fa-solid fa-plus"></i>
-        <span>Cadastrar novo colaborador</span>
-      </a>
-    </div>
-
+{% block content %}
+  {% if colaboradores %}
+  <div class="busca">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" placeholder="Buscar por nome ou cartão" data-busca="#lista">
   </div>
-
-</body>
-</html>
+  <div class="lista" id="lista">
+    {% for colaborador in colaboradores %}
+    <div class="lista-item" data-texto="{{ colaborador.nome }} {{ colaborador.numero_cartao }}">
+      <div class="avatar">{{ (colaborador.nome or '?')[:1] | upper }}</div>
+      <div class="lista-info">
+        <strong>{{ colaborador.nome }}</strong>
+        <span>Cartão final {{ colaborador.numero_cartao }}{% if colaborador.empresa %} · {{ colaborador.empresa.razao_social }}{% endif %}</span>
+      </div>
+      {% if colaborador.ativo == false %}<span class="badge badge-vermelho">Inativo</span>{% endif %}
+      <div class="lista-acoes">
+        <a href="{{ url_for('colaborador_bp.editar_colaborador', id=colaborador.id) }}" class="btn-icone" title="Editar colaborador">
+          <i class="fa-solid fa-pen"></i>
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card vazio">
+    <i class="fa-solid fa-users"></i>
+    <p>Nenhum colaborador cadastrado ainda.</p>
+    <a href="{{ url_for('colaborador_bp.cadastro_colaborador_page') }}" class="btn btn-primario">Cadastrar colaborador</a>
+  </div>
+  {% endif %}
+{% endblock %}

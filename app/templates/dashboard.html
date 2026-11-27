@@ -1,68 +1,14 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ControlDesk - Dashboard</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Visão geral{% endblock %}
+{% block page_sub %}Gastos dos últimos 6 meses{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-</head>
-<body>
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/dashboard.css') }}?v=2">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
 
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">CONTROLDESK</div>
-
-    <nav class="sidebar-nav">
-      <a href="{{ url_for('dashboard_bp.dashboard') }}" class="nav-item ativo">
-        <i class="fa-solid fa-chart-line"></i><span>Início</span>
-      </a>
-
-      <span class="nav-grupo">Despesas</span>
-      <a href="{{ url_for('despesa_bp.controle_despesas') }}" class="nav-item">
-        <i class="fa-solid fa-wallet"></i><span>Controle de Despesas</span>
-      </a>
-      <a href="{{ url_for('despesa_bp.ver_comprovantes') }}" class="nav-item">
-        <i class="fa-solid fa-receipt"></i><span>Ver Comprovantes</span>
-      </a>
-      <a href="{{ url_for('relatorio_bp.listar_relatorios') }}" class="nav-item">
-        <i class="fa-solid fa-file-lines"></i><span>Relatórios</span>
-      </a>
-
-      <span class="nav-grupo">Cadastros</span>
-      <a href="{{ url_for('empresa_bp.listar_empresas') }}" class="nav-item">
-        <i class="fa-solid fa-building"></i><span>Empresas</span>
-      </a>
-      <a href="{{ url_for('projeto_bp.listar_projetos') }}" class="nav-item">
-        <i class="fa-solid fa-diagram-project"></i><span>Projetos</span>
-      </a>
-      <a href="{{ url_for('colaborador_bp.listar_colaboradores') }}" class="nav-item">
-        <i class="fa-solid fa-users"></i><span>Colaboradores</span>
-      </a>
-      <a href="{{ url_for('user_bp.listar_usuarios_page') }}" class="nav-item">
-        <i class="fa-solid fa-user-gear"></i><span>Usuários</span>
-      </a>
-    </nav>
-
-    <a href="{{ url_for('auth_bp.logout') }}" class="nav-item nav-sair">
-      <i class="fa-solid fa-right-from-bracket"></i><span>Sair</span>
-    </a>
-  </aside>
-
-  <div class="sidebar-fundo" id="sidebarFundo"></div>
-
-  <main class="conteudo">
-    <header class="conteudo-topo">
-      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
-        <i class="fa-solid fa-bars"></i>
-      </button>
-      <div>
-        <h1>Visão geral</h1>
-        <p class="subtitulo">Gastos dos últimos 6 meses</p>
-      </div>
-    </header>
-
+{% block content %}
     <section class="indicadores">
       <div class="card-ind">
         <span class="ind-rotulo">Gasto em {{ indicadores.mes_atual }}</span>
@@ -136,18 +82,12 @@
       </p>
       {% endif %}
     </section>
-  </main>
+{% endblock %}
 
-  <script>
+{% block scripts %}
+<script>
     const moeda = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     document.querySelectorAll('[data-moeda]').forEach(el => el.textContent = moeda(el.dataset.moeda));
-
-    // Menu lateral no celular
-    const sidebar = document.getElementById('sidebar');
-    const fundo = document.getElementById('sidebarFundo');
-    const alternar = () => { sidebar.classList.toggle('aberta'); fundo.classList.toggle('aberta'); };
-    document.getElementById('menuToggle').addEventListener('click', alternar);
-    fundo.addEventListener('click', alternar);
 
     const MARROM = '#5e4f34';
     const PALETA = ['#5e4f34', '#2f8f6b', '#c99a3b', '#7a9e9f', '#a5664a', '#8a7bb0', '#4f7a3a', '#b8b0a0'];
@@ -252,5 +192,4 @@
       }
     }
   </script>
-</body>
-</html>
+{% endblock %}

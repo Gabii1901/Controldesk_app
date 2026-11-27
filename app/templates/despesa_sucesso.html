@@ -1,35 +1,46 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sucesso</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/despesa_sucesso.css') }}">
-</head>
-<body class="success-body">
+{% extends 'layouts/colaborador.html' %}
+{% block title %}Despesa salva{% endblock %}
 
-  <div class="success-wrap">
+{% block head %}
+<style>
+  .sucesso { text-align: center; padding: 36px 24px; }
 
-    <div class="success-icon" aria-hidden="true">
-      <!-- ícone em SVG (check dentro de círculo) -->
-      <svg viewBox="0 0 120 120" width="120" height="120">
-        <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(0,0,0,.65)" stroke-width="6"/>
-        <path d="M42 62 L55 74 L80 47" fill="none" stroke="rgba(0,0,0,.65)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
+  .sucesso-icone {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: #e3f4ec;
+    color: var(--verde);
+    font-size: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    animation: surgir 0.35s ease-out;
+  }
 
-    <div class="success-pill">Sucesso!</div>
+  @keyframes surgir {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
 
-    <a class="success-btn" href="{{ url_for('despesa_bp.menu_despesas') }}">
-      Volta ao menu principal
-    </a>
+  .sucesso h1 { margin: 0 0 6px; font-size: 22px; }
+  .sucesso p { margin: 0 0 24px; color: var(--texto-suave); }
+  .sucesso .btn + .btn { margin-top: 10px; }
+</style>
+{% endblock %}
 
-    <!-- opcional: cadastrar outra -->
-    <a class="success-btn secondary" href="{{ url_for('despesa_bp.cadastro_despesa_page') }}">
-      Cadastrar outra despesa
-    </a>
+{% block content %}
+<div class="card sucesso">
+  <div class="sucesso-icone"><i class="fa-solid fa-check"></i></div>
+  <h1>Despesa salva!</h1>
+  <p>O comprovante foi enviado e a despesa já aparece para a gestão.</p>
 
-  </div>
-
-</body>
-</html>
+  <a class="btn btn-primario btn-grande btn-bloco" href="{{ url_for('despesa_bp.cadastro_despesa_page') }}">
+    <i class="fa-solid fa-plus"></i> Cadastrar outra despesa
+  </a>
+  <a class="btn btn-secundario btn-bloco" href="{{ url_for('despesa_bp.menu_despesas') }}">
+    Voltar ao início
+  </a>
+</div>
+{% endblock %}

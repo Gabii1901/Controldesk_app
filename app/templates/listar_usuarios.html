@@ -1,51 +1,36 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Usuários - ControlDesk</title>
+{% extends 'layouts/gestor.html' %}
+{% block title %}Usuários{% endblock %}
+{% block page_title %}Usuários{% endblock %}
+{% block page_sub %}Pessoas com acesso à gestão do sistema{% endblock %}
+{% block page_actions %}
+  <a href="{{ url_for('user_bp.cadastro_usuario_page') }}" class="btn btn-primario">
+    <i class="fa-solid fa-plus"></i> Novo usuário
+  </a>
+{% endblock %}
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_usuarios.css') }}">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
-
-<body class="cd-body">
-
-  <header class="top-bar">
-    <h1 class="cd-title">CONTROLDESK</h1>
-
-    <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn-voltar" title="Voltar">
-      <i class="fa-solid fa-arrow-left"></i>
-    </a>
-  </header>
-
-  <div class="cd-wrap">
-    <div class="page-title">Usuários</div>
-
-    <div class="lista-usuario">
-      {% for usuario in usuarios %}
-        <div class="usuario-card">
-          <div class="usuario-info">
-            <strong>{{ usuario.nome }}</strong>
-            <span>CPF: {{ usuario.cpf }}</span>
-          </div>
-
-          <a
-            href="{{ url_for('user_bp.atualizar_usuario_page', id=usuario.id) }}"
-            class="edit-btn"
-            title="Editar usuário"
-          >
-            <i class="fa-solid fa-pen"></i>
-          </a>
-        </div>
-      {% endfor %}
-
-      <a href="{{ url_for('user_bp.cadastro_usuario_page') }}" class="usuario-card cadastro">
-        <i class="fa-solid fa-plus"></i>
-        <span>Cadastrar novo usuário</span>
-      </a>
+{% block content %}
+  {% if usuarios %}
+  <div class="lista" id="lista">
+    {% for usuario in usuarios %}
+    <div class="lista-item">
+      <div class="avatar">{{ (usuario.nome or '?')[:1] | upper }}</div>
+      <div class="lista-info">
+        <strong>{{ usuario.nome }}</strong>
+        <span>CPF {{ usuario.cpf }}</span>
+      </div>
+      {% if usuario.ativo == false %}<span class="badge badge-vermelho">Inativo</span>{% endif %}
+      <div class="lista-acoes">
+        <a href="{{ url_for('user_bp.atualizar_usuario_page', id=usuario.id) }}" class="btn-icone" title="Editar usuário">
+          <i class="fa-solid fa-pen"></i>
+        </a>
+      </div>
     </div>
+    {% endfor %}
   </div>
-
-</body>
-</html>
+  {% else %}
+  <div class="card vazio">
+    <i class="fa-solid fa-user-gear"></i>
+    <p>Nenhum usuário cadastrado.</p>
+  </div>
+  {% endif %}
+{% endblock %}

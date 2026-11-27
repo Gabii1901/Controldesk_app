@@ -1,46 +1,75 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ControlDesk - Menu do Colaborador</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles/menu_despesas.css') }}">
-</head>
-<body>
+{% extends 'layouts/colaborador.html' %}
+{% block title %}Início{% endblock %}
 
-  <!-- Topo -->
-  <div class="top-bar">
-    <span class="logo">CONTROLDESK</span>
+{% block head %}
+<style>
+  .saudacao { margin: 8px 0 22px; }
+  .saudacao span { color: var(--texto-suave); font-size: 14px; }
+  .saudacao h1 { margin: 2px 0 0; font-size: 24px; }
 
-    <div class="top-actions">
-      <a href="{{ url_for('auth_bp.logout') }}" class="icon-btn" title="Sair">
-        ⎋
-      </a>
-    </div>
+  .acoes-grandes { display: grid; gap: 12px; }
+
+  .acao-grande {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #fff;
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+    padding: 18px 20px;
+    text-decoration: none;
+    border: 2px solid transparent;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .acao-grande:hover { border-color: var(--marrom); transform: translateY(-1px); }
+
+  .acao-grande .icone {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: var(--marrom-claro);
+    color: var(--marrom);
+    flex: 0 0 auto;
+  }
+
+  .acao-grande.destaque { background: var(--marrom); color: #fff; }
+  .acao-grande.destaque .icone { background: rgba(255, 255, 255, 0.15); color: #fff; }
+  .acao-grande.destaque span { color: rgba(255, 255, 255, 0.75); }
+
+  .acao-grande strong { display: block; font-size: 16px; }
+  .acao-grande span { font-size: 13px; color: var(--texto-suave); }
+  .acao-grande .seta { margin-left: auto; opacity: 0.5; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <div class="saudacao">
+    <span>Bem-vindo(a),</span>
+    <h1>{{ colaborador.nome }}</h1>
   </div>
 
-  <!-- Conteúdo -->
-  <div class="container">
+  <div class="acoes-grandes">
+    <a href="{{ url_for('despesa_bp.cadastro_despesa_page') }}" class="acao-grande destaque">
+      <div class="icone"><i class="fa-solid fa-plus"></i></div>
+      <div>
+        <strong>Nova despesa</strong>
+        <span>Registrar um gasto com o comprovante</span>
+      </div>
+      <i class="fa-solid fa-chevron-right seta"></i>
+    </a>
 
-    <div class="welcome-card">
-      <p class="welcome-text">BEM-VINDO</p>
-      <strong>{{ colaborador.nome }}</strong>
-    </div>
-
-    <div class="menu">
-
-      <a href="{{ url_for('despesa_bp.cadastro_despesa_page') }}" class="menu-item">
-        <span class="icon">📋</span>
-        <span>Nova Despesa</span>
-      </a>
-
-      <a href="{{ url_for('despesa_bp.historico_despesas') }}" class="menu-item">
-        <span class="icon">🔄</span>
-        <span>Histórico de Despesas</span>
-      </a>
-
-    </div>
+    <a href="{{ url_for('despesa_bp.historico_despesas') }}" class="acao-grande">
+      <div class="icone"><i class="fa-solid fa-clock-rotate-left"></i></div>
+      <div>
+        <strong>Minhas despesas</strong>
+        <span>Ver o histórico do que já foi lançado</span>
+      </div>
+      <i class="fa-solid fa-chevron-right seta"></i>
+    </a>
   </div>
-
-</body>
-</html>
+{% endblock %}
