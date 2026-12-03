@@ -51,6 +51,7 @@ def create_app():
             db.session.rollback()
 
     login_manager.login_view = "auth_bp.login"
+    login_manager.login_message = "Faça login para acessar esta página."
     login_manager.login_message_category = "info"
 
     # ✅ Imports que dependem do app/db já prontos
