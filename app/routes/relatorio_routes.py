@@ -27,22 +27,25 @@ def listar_relatorios():
 
     resultado = db.session.execute(query).fetchall()
 
-    relatorios = []
-    for row in resultado:
-        relatorios.append({
-            "despesa_id": row.despesa_id,
-            "nome": row.nome,
-            "cartao": row.cartao,
-            "projeto": row.projeto,
-            "empresa": row.empresa,
-            "valor": f"R$ {float(row.valor):,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
-            "data": row.data.strftime("%d/%m/%Y") if row.data else "",
-            "descricao_despesa": row.descricao_despesa,
-            "imagem_id": row.imagem_id,
-        })
+    # Cada despesa vai como uma lista compacta (JSON) e o navegador desenha só as linhas
+    # que aparecem na tela. Antes a tabela inteira vinha pronta em HTML e travava a abertura.
+    # Ordem: nome, cartão, projeto, empresa, valor, data, descrição, id do comprovante
+    linhas = [
+        [
+            row.nome,
+            row.cartao,
+            row.projeto,
+            row.empresa,
+            f"R$ {float(row.valor):,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
+            row.data.strftime("%d/%m/%Y") if row.data else "",
+            row.descricao_despesa,
+            row.imagem_id,
+        ]
+        for row in resultado
+    ]
 
     return render_template(
         "relatorios.html",
-        relatorios=relatorios,
+        linhas=linhas,
         usuario_nome=getattr(current_user, "nome", "Usuário"),
     )

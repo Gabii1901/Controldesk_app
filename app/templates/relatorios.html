@@ -12,7 +12,7 @@
 {% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_relatorios.css') }}?v=3">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/listar_relatorios.css') }}?v=4">
   <!-- jsPDF/autoTable e Chart.js são carregados sob demanda (ver carregarScript no fim da página) -->
 
   <style>
@@ -278,6 +278,17 @@
     <div class="table-card" id="tableCard">
       <div class="table-responsive" id="tableResponsive">
         <table class="relatorio-table">
+          <!-- Larguras fixas: as colunas não "pulam" conforme as linhas trocam durante a rolagem -->
+          <colgroup>
+            <col style="width: 170px">
+            <col style="width: 110px">
+            <col style="width: 170px">
+            <col style="width: 170px">
+            <col style="width: 130px">
+            <col style="width: 120px">
+            <col>
+            <col style="width: 130px">
+          </colgroup>
 
           <thead>
             <tr>
@@ -303,31 +314,8 @@
             </tr>
           </thead>
 
-          <tbody id="tabelaRelatorio">
-            {% for item in relatorios %}
-            <tr>
-              <td>{{ item.nome }}</td>
-              <td>{{ item.cartao }}</td>
-              <td>{{ item.projeto }}</td>
-              <td>{{ item.empresa }}</td>
-              <td>{{ item.valor }}</td>
-              <td>{{ item.data }}</td>
-              <td>{{ item.descricao_despesa }}</td>
-              <td class="comprovante-cell">
-                {% if item.imagem_id %}
-                  <a href="{{ url_for('despesa_bp.imagem_blob', id=item.imagem_id) }}" target="_blank" rel="noopener" class="comprovante-btn" title="Ver comprovante">
-                    <i class="fa-solid fa-eye"></i>
-                  </a>
-                  <a href="{{ url_for('despesa_bp.download_imagem', id=item.imagem_id) }}" class="comprovante-btn" title="Baixar comprovante">
-                    <i class="fa-solid fa-download"></i>
-                  </a>
-                {% else %}
-                  <span class="comprovante-vazio" title="Sem comprovante">—</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
+          <!-- As linhas são desenhadas pelo JavaScript (só as que aparecem na tela). Ver desenharTabela(). -->
+          <tbody id="tabelaRelatorio"></tbody>
 
           <tfoot>
             <tr class="linha-total">
@@ -378,8 +366,11 @@
 {% endblock %}
 
 {% block scripts %}
+  <script id="dadosRelatorio" type="application/json">{{ linhas | tojson }}</script>
   <script>
     const APP_NOME = "ControlDesk";
+    const URL_VER_COMPROVANTE = "{{ url_for('despesa_bp.imagem_blob', id=0) }}".replace(/0$/, '');
+    const URL_BAIXAR_COMPROVANTE = "{{ url_for('despesa_bp.download_imagem', id=0) }}".replace(/0$/, '');
     const USUARIO_NOME = {{ usuario_nome | tojson }};
     const LOGO_URL = "{{ url_for('static', filename='Imagens/logosemfundo.png') }}";
 
@@ -418,7 +409,8 @@
       descricao: document.getElementById('filtroDescricao')
     };
 
-    const linhas = document.querySelectorAll('#tabelaRelatorio tr');
+    const corpoTabela = document.getElementById('tabelaRelatorio');
+    const areaTabela = document.getElementById('tableResponsive');
     const modalExportar = document.getElementById('modalExportar');
 
     function normalizarTexto(valor) {
@@ -453,23 +445,90 @@
       return isNaN(valor) ? 0 : valor;
     }
 
-    // Lê o texto de cada linha UMA vez só. Antes, cada tecla nos filtros relia todas as células.
-    const dadosLinhas = Array.from(linhas).map(linha => {
-      const colunas = linha.querySelectorAll('td');
-      if (colunas.length === 0) return null;
-      return {
-        linha,
-        visivel: true,
-        nome: normalizarTexto(colunas[0].textContent),
-        cartao: normalizarTexto(colunas[1].textContent),
-        projeto: normalizarTexto(colunas[2].textContent),
-        empresa: normalizarTexto(colunas[3].textContent),
-        valor: normalizarTexto(colunas[4].textContent),
-        data: normalizarTexto(colunas[5].textContent),
-        descricao: normalizarTexto(colunas[6].textContent),
-        valorNumero: valorDaCelula(colunas[4].textContent)
+    // Dados de todas as despesas, vindos do servidor em JSON (bem menor que a tabela em HTML).
+    // "original" guarda o texto como é exibido/exportado; os outros campos, o texto já normalizado para os filtros.
+    const dadosLinhas = JSON.parse(document.getElementById('dadosRelatorio').textContent).map(c => {
+      const original = {
+        nome: c[0] ?? '', cartao: c[1] ?? '', projeto: c[2] ?? '', empresa: c[3] ?? '',
+        valor: c[4] ?? '', data: c[5] ?? '', descricao: c[6] ?? ''
       };
-    }).filter(Boolean);
+      return {
+        original,
+        imagemId: c[7],
+        visivel: true,
+        nome: normalizarTexto(original.nome),
+        cartao: normalizarTexto(original.cartao),
+        projeto: normalizarTexto(original.projeto),
+        empresa: normalizarTexto(original.empresa),
+        valor: normalizarTexto(original.valor),
+        data: normalizarTexto(original.data),
+        descricao: normalizarTexto(original.descricao),
+        valorNumero: valorDaCelula(original.valor)
+      };
+    });
+
+    // Linhas que passam nos filtros, na ordem da tabela
+    let linhasFiltradas = dadosLinhas;
+
+    // ===== Tabela "virtual": só as linhas visíveis na área de rolagem existem na página =====
+    const SOBRA_LINHAS = 15;      // linhas extras acima/abaixo para a rolagem não piscar
+    let alturaLinha = 0;          // medida na primeira vez que uma linha é desenhada
+    let ultimoInicio = -1, ultimoFim = -1;
+
+    function htmlLinha(d) {
+      const o = d.original;
+      const celula = t => `<td title="${escaparHtml(t)}">${escaparHtml(t)}</td>`;
+      const comprovante = d.imagemId
+        ? `<a href="${URL_VER_COMPROVANTE}${d.imagemId}" target="_blank" rel="noopener" class="comprovante-btn" title="Ver comprovante"><i class="fa-solid fa-eye"></i></a>` +
+          `<a href="${URL_BAIXAR_COMPROVANTE}${d.imagemId}" class="comprovante-btn" title="Baixar comprovante"><i class="fa-solid fa-download"></i></a>`
+        : `<span class="comprovante-vazio" title="Sem comprovante">—</span>`;
+      return `<tr>${celula(o.nome)}${celula(o.cartao)}${celula(o.projeto)}${celula(o.empresa)}` +
+             `${celula(o.valor)}${celula(o.data)}${celula(o.descricao)}<td class="comprovante-cell">${comprovante}</td></tr>`;
+    }
+
+    function linhaEspaco(altura) {
+      return altura > 0 ? `<tr class="linha-espaco" aria-hidden="true"><td colspan="8" style="height:${altura}px"></td></tr>` : '';
+    }
+
+    function desenharTabela(forcar) {
+      const total = linhasFiltradas.length;
+
+      if (total === 0) {
+        corpoTabela.innerHTML = '<tr class="linha-vazia"><td colspan="8">Nenhuma despesa encontrada.</td></tr>';
+        ultimoInicio = ultimoFim = -1;
+        return;
+      }
+
+      if (!alturaLinha) {
+        // Desenha uma linha para descobrir a altura real (depende da fonte/tela)
+        corpoTabela.innerHTML = htmlLinha(linhasFiltradas[0]);
+        alturaLinha = corpoTabela.firstElementChild.getBoundingClientRect().height || 48;
+      }
+
+      const thead = areaTabela.querySelector('thead');
+      const topoLinhas = thead ? thead.offsetHeight : 0;
+      const rolado = Math.max(0, areaTabela.scrollTop - topoLinhas);
+      const cabem = Math.ceil(areaTabela.clientHeight / alturaLinha);
+
+      const inicio = Math.max(0, Math.floor(rolado / alturaLinha) - SOBRA_LINHAS);
+      const fim = Math.min(total, inicio + cabem + SOBRA_LINHAS * 2);
+
+      if (!forcar && inicio === ultimoInicio && fim === ultimoFim) return;
+      ultimoInicio = inicio; ultimoFim = fim;
+
+      let html = linhaEspaco(inicio * alturaLinha);
+      for (let i = inicio; i < fim; i++) html += htmlLinha(linhasFiltradas[i]);
+      html += linhaEspaco((total - fim) * alturaLinha);
+      corpoTabela.innerHTML = html;
+    }
+
+    let _quadroAgendado = false;
+    areaTabela.addEventListener('scroll', () => {
+      if (_quadroAgendado) return;
+      _quadroAgendado = true;
+      requestAnimationFrame(() => { _quadroAgendado = false; desenharTabela(false); });
+    }, { passive: true });
+    window.addEventListener('resize', () => desenharTabela(true));
 
     function aplicarFiltros() {
       const f = {
@@ -483,7 +542,7 @@
       };
 
       dadosLinhas.forEach(d => {
-        const match =
+        d.visivel =
           d.nome.includes(f.nome) &&
           d.cartao.includes(f.cartao) &&
           d.projeto.includes(f.projeto) &&
@@ -491,14 +550,16 @@
           d.valor.includes(f.valor) &&
           dataBateComFiltro(d.data, f.data) &&
           d.descricao.includes(f.descricao);
-
-        // Só mexe no DOM quando a linha realmente muda de estado
-        if (match !== d.visivel) {
-          d.visivel = match;
-          d.linha.style.display = match ? '' : 'none';
-        }
       });
 
+      linhasFiltradas = dadosLinhas.filter(d => d.visivel);
+
+      // Volta ao topo da lista se a rolagem ficou além do fim do novo resultado
+      const thead = areaTabela.querySelector('thead');
+      const alturaConteudo = (thead ? thead.offsetHeight : 0) + linhasFiltradas.length * (alturaLinha || 48);
+      if (areaTabela.scrollTop > alturaConteudo) areaTabela.scrollTop = 0;
+
+      desenharTabela(true);
       calcularTotal();
     }
 
@@ -524,27 +585,17 @@
       document.getElementById('totalValor').textContent = totalFormatado;
     }
 
+    // Todas as despesas que passam nos filtros (não só as desenhadas na tela): usada por imprimir/exportar
     function getLinhasVisiveis() {
-      const linhasVisiveis = [];
-
-      linhas.forEach(linha => {
-        if (linha.style.display === 'none') return;
-
-        const colunas = linha.querySelectorAll('td');
-        if (colunas.length === 0) return;
-
-        linhasVisiveis.push({
-          nome: colunas[0].textContent.trim(),
-          cartao: colunas[1].textContent.trim(),
-          projeto: colunas[2].textContent.trim(),
-          empresa: colunas[3].textContent.trim(),
-          valor: colunas[4].textContent.trim(),
-          data: colunas[5].textContent.trim(),
-          descricao: colunas[6].textContent.trim()
-        });
-      });
-
-      return linhasVisiveis;
+      return linhasFiltradas.map(d => ({
+        nome: String(d.original.nome).trim(),
+        cartao: String(d.original.cartao).trim(),
+        projeto: String(d.original.projeto).trim(),
+        empresa: String(d.original.empresa).trim(),
+        valor: String(d.original.valor).trim(),
+        data: String(d.original.data).trim(),
+        descricao: String(d.original.descricao).trim()
+      }));
     }
 
     function getDataHoraImpressao() {
@@ -1010,6 +1061,7 @@
       }
     });
 
+    desenharTabela(true);
     calcularTotal();
 
     // ===== Indicador de rolagem horizontal da tabela =====

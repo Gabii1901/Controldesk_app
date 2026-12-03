@@ -140,17 +140,50 @@
   text-align: center;
 }
 
+/* ===== TABELA VIRTUAL =====
+   Só as linhas na área visível existem na página; para isso todas precisam ter a mesma altura.
+   Texto comprido fica em uma linha com "..." (o texto completo aparece ao passar o mouse). */
+.relatorio-table {
+  table-layout: fixed;
+}
+
+.relatorio-table tbody td {
+  height: 52px;
+  padding-top: 0;
+  padding-bottom: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relatorio-table td:nth-child(7) {
+  min-width: 0;
+}
+
+.relatorio-table tbody tr.linha-espaco td {
+  padding: 0;
+  border: 0;
+}
+
+.relatorio-table tbody tr.linha-espaco:hover {
+  background: transparent;
+}
+
+.relatorio-table tbody tr.linha-vazia td {
+  text-align: center;
+  color: #777;
+}
+
 /* ===== COLUNA COMPROVANTE ===== */
 .comprovante-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  text-align: center;
 }
 
 .comprovante-btn {
+  display: inline-block;
   color: #2fa36b;
   font-size: 15px;
+  line-height: 1;
   text-decoration: none;
   padding: 8px;
   border-radius: 8px;
